@@ -1,0 +1,16 @@
+{
+  "name": "Monopatín Gus LENZOD",
+  "short_name": "Scooter Gus",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23000000'/%3E%3Ccircle cx='96' cy='96' r='70' fill='none' stroke='%2376ff03' stroke-width='12'/%3E%3Ctext x='96' y='112' font-family='sans-serif' font-size='56' font-weight='bold' fill='%2376ff03' text-anchor='middle'%3EG%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
