@@ -2,314 +2,511 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#000000">
-  <title>Gus Scooter Control | LENZOD</title>
-  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scooter BLE Control</title>
   <style>
     :root {
-      --bg: #000000;
-      --card: #0c0e14;
-      --border: #1e2330;
-      --neon-green: #76ff03;
-      --neon-blue: #00e5ff;
-      --neon-purple: #b388ff;
-      --danger: #ff3d00;
-      --text: #f3f4f6;
-      --muted: #8b949e;
+      --bg-color: #000000;
+      --card-bg: #111114;
+      --border-color: #242429;
+      --accent-green: #39ff14;
+      --accent-purple: #9d4edd;
+      --accent-blue: #00b4d8;
+      --text-main: #f4f4f6;
+      --text-muted: #8e8e98;
+      --danger: #ff3b30;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { background: var(--bg); color: var(--text); padding: 14px; max-width: 480px; margin: 0 auto; padding-bottom: 40px; }
-    header { display: flex; justify-content: space-between; align-items: center; padding: 8px 0 16px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
-    .brand { display: flex; align-items: center; gap: 8px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 8px var(--danger); transition: 0.3s; }
-    .dot.connected { background: var(--neon-green); box-shadow: 0 0 10px var(--neon-green); }
-    h1 { font-size: 1.1rem; font-weight: 800; letter-spacing: 0.5px; }
-    .sub { font-size: 0.72rem; color: var(--muted); }
-    .btn-group { display: flex; gap: 8px; }
-    button { border: none; border-radius: 10px; padding: 9px 14px; font-weight: 700; font-size: 0.82rem; cursor: pointer; transition: 0.15s; }
-    button:active { transform: scale(0.96); }
-    .btn-connect { background: var(--neon-green); color: #000; }
-    .btn-demo { background: #161b26; color: var(--neon-purple); border: 1px solid var(--neon-purple); }
-    .btn-demo.active { background: var(--neon-purple); color: #000; }
 
-    /* Velocímetro principal */
-    .speed-card { background: radial-gradient(circle at top, #131826, var(--card)); border: 1px solid var(--border); border-radius: 22px; padding: 24px 16px; text-align: center; position: relative; margin-bottom: 14px; }
-    .speed-val { font-size: 4.8rem; font-weight: 900; line-height: 1; color: var(--neon-green); text-shadow: 0 0 20px rgba(118,255,3,0.25); }
-    .speed-unit { font-size: 0.85rem; font-weight: 700; color: var(--muted); letter-spacing: 2px; margin-top: 4px; }
-    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
-    .metric-box span { display: block; font-size: 0.68rem; color: var(--muted); }
-    .metric-box strong { font-size: 1.05rem; color: var(--text); }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
 
-    /* Tarjetas de control */
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
-    .card-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: var(--neon-blue); margin-bottom: 10px; font-weight: 700; display: flex; justify-content: space-between; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .ctrl-btn { background: #141822; color: var(--text); border: 1px solid var(--border); padding: 12px 8px; border-radius: 12px; font-size: 0.82rem; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-    .ctrl-btn.active { border-color: var(--neon-green); background: rgba(118,255,3,0.12); color: var(--neon-green); }
-    .ctrl-btn.active-blue { border-color: var(--neon-blue); background: rgba(0,229,255,0.12); color: var(--neon-blue); }
-    .ctrl-btn.active-danger { border-color: var(--danger); background: rgba(255,61,0,0.15); color: var(--danger); }
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 500px;
+      margin: 0 auto;
+    }
 
-    /* Diagnóstico motor */
-    .diag-box { background: #111520; border-left: 3px solid var(--neon-purple); padding: 10px 12px; border-radius: 8px; font-size: 0.78rem; color: #d1d5db; line-height: 1.4; margin-bottom: 10px; }
-    .btn-save { width: 100%; background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple)); color: #000; padding: 11px; font-size: 0.84rem; margin-top: 6px; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+    }
 
-    /* Simulador acelerador */
-    #simPanel { display: none; border-color: var(--neon-purple); }
-    input[type="range"] { width: 100%; accent-color: var(--neon-green); margin-top: 8px; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
 
-    /* Consola HEX */
-    .log-box { background: #05070a; border: 1px solid var(--border); border-radius: 10px; padding: 8px; height: 110px; overflow-y: auto; font-family: monospace; font-size: 0.72rem; color: var(--neon-green); word-break: break-all; }
-    .hex-row { display: flex; gap: 6px; margin-top: 8px; }
-    .hex-row input { flex: 1; background: #141822; border: 1px solid var(--border); color: #fff; padding: 8px; border-radius: 8px; font-family: monospace; font-size: 0.8rem; }
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--danger);
+      box-shadow: 0 0 8px var(--danger);
+      transition: all 0.3s ease;
+    }
+
+    .status-dot.connected {
+      background-color: var(--accent-green);
+      box-shadow: 0 0 10px var(--accent-green);
+    }
+
+    h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    button.btn-connect {
+      background: var(--accent-green);
+      color: #000;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    button.btn-connect:active {
+      transform: scale(0.96);
+    }
+
+    button.btn-connect.disconnect {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent-purple);
+      font-weight: 700;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .metric-box {
+      background: #08080a;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .metric-value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--accent-blue);
+    }
+
+    .metric-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .btn-control {
+      background: #1a1a20;
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      padding: 12px 8px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-control.active {
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+      background: rgba(57, 255, 20, 0.08);
+    }
+
+    .console-box {
+      background: #050507;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 12px;
+      height: 220px;
+      overflow-y: auto;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      color: #a9b7c6;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .log-info { color: var(--accent-blue); }
+    .log-success { color: var(--accent-green); }
+    .log-error { color: var(--danger); }
+    .log-rx { color: #e0aaff; }
+    .log-tx { color: #ffd166; }
+
+    .console-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-small {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .manual-send {
+      display: flex;
+      gap: 8px;
+    }
+
+    .manual-send input {
+      flex: 1;
+      background: #08080a;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.85rem;
+    }
+
+    .manual-send button {
+      background: var(--accent-purple);
+      color: #fff;
+      border: none;
+      padding: 0 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
 
   <header>
     <div class="brand">
-      <div id="statusDot" class="dot"></div>
-      <div>
-        <h1>MONOPATÍN GUS</h1>
-        <div id="statusText" class="sub">Desconectado (LENZOD)</div>
-      </div>
+      <div id="statusDot" class="status-dot"></div>
+      <h1 id="deviceName">Scooter BLE</h1>
     </div>
-    <div class="btn-group">
-      <button id="demoBtn" class="btn-demo" onclick="toggleDemo()">Demo</button>
-      <button id="connectBtn" class="btn-connect" onclick="connectBLE()">Conectar</button>
-    </div>
+    <button id="btnConnect" class="btn-connect" onclick="toggleConnection()">Conectar</button>
   </header>
 
-  <div class="speed-card">
-    <div id="speedVal" class="speed-val">0</div>
-    <div class="speed-unit">KM / H</div>
-    <div class="metrics">
-      <div class="metric-box"><span>Batería</span><strong id="batVal" style="color:var(--neon-green)">93%</strong></div>
-      <div class="metric-box"><span>Temperatura</span><strong id="tempVal">32.0°C</strong></div>
-      <div class="metric-box"><span>Total</span><strong id="odoVal">1.4 km</strong></div>
-    </div>
-  </div>
-
-  <!-- Panel Simulación -->
-  <div id="simPanel" class="card">
-    <div class="card-title"><span>Modo Simulación Activo</span><span>Prueba sin placa</span></div>
-    <label style="font-size:0.78rem; color:var(--muted);">Acelerador virtual: <strong id="simThrottleLabel" style="color:#fff">0%</strong></label>
-    <input type="range" id="simThrottle" min="0" max="100" value="0" oninput="updateSim(this.value)">
-  </div>
-
-  <!-- Marchas y Accesos Rápidos -->
   <div class="card">
-    <div class="card-title"><span>Marcha / Torque</span><span id="gearHint">D2 Recomendado</span></div>
-    <div class="grid-3">
-      <button id="gear1" class="ctrl-btn" onclick="setGear(1)"><strong>D1</strong><span>Eco (Suave)</span></button>
-      <button id="gear2" class="ctrl-btn active" onclick="setGear(2)"><strong>D2</strong><span>Normal</span></button>
-      <button id="gear3" class="ctrl-btn" onclick="setGear(3)"><strong>D3</strong><span>Sport (Max)</span></button>
-    </div>
-    <div class="grid-2" style="margin-top:8px;">
-      <button id="lightBtn" class="ctrl-btn" onclick="toggleLight()"><strong>💡 Faro</strong><span id="lightState">Apagado</span></button>
-      <button id="lockBtn" class="ctrl-btn" onclick="toggleLock()"><strong>🔓 Seguro</strong><span id="lockState">Desbloqueado</span></button>
+    <div class="card-title">Telemetría</div>
+    <div class="metrics-grid">
+      <div class="metric-box">
+        <div class="metric-value" id="valSpeed">0</div>
+        <div class="metric-label">Velocidad (km/h)</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-value" id="valBattery">--%</div>
+        <div class="metric-label">Batería</div>
+      </div>
     </div>
   </div>
 
-  <!-- Solución Corte de Motor -->
   <div class="card">
-    <div class="card-title"><span>Arranque y Tracción</span><span>Solución Corte</span></div>
-    <div class="diag-box">
-      Si el motor da un pequeño impulso y se detiene, selecciona <strong>Desde Cero</strong> + <strong>100% Eléctrico</strong> y pulsa guardar en memoria.
+    <div class="card-title">Modos y Control</div>
+    <div class="controls-row">
+      <button class="btn-control" onclick="sendPreset('ECO', this)">Modo ECO</button>
+      <button class="btn-control" onclick="sendPreset('DRIVE', this)">Modo D</button>
+      <button class="btn-control" onclick="sendPreset('SPORT', this)">Modo S</button>
     </div>
-    <div class="grid-2">
-      <button id="startZero" class="ctrl-btn active-blue" onclick="setStartMode(0)"><strong>⚡ Desde Cero</strong><span>Sin empujar</span></button>
-      <button id="startKick" class="ctrl-btn" onclick="setStartMode(1)"><strong>👟 Con Impulso</strong><span>Requiere 3 km/h</span></button>
+    <div class="controls-row">
+      <button class="btn-control" id="btnLight" onclick="toggleLight()">Luces</button>
+      <button class="btn-control" id="btnLock" onclick="toggleLock()">Bloqueo</button>
+      <button class="btn-control" id="btnCruise" onclick="toggleCruise()">Crucero</button>
     </div>
-    <div class="grid-3" style="margin-top:8px;">
-      <button id="driveElec" class="ctrl-btn active" onclick="setDriveMode(0)"><strong>Eléctrico</strong><span>100% Motor</span></button>
-      <button id="driveAssist" class="ctrl-btn" onclick="setDriveMode(1)"><strong>Asistido</strong><span>Apoyo</span></button>
-      <button id="driveManual" class="ctrl-btn" onclick="setDriveMode(2)"><strong>Manual</strong><span>Sin motor</span></button>
-    </div>
-    <button class="btn-save" onclick="forceSaveConfig()">💾 Forzar Guardado en Memoria de Placa</button>
   </div>
 
-  <!-- Monitor HEX -->
   <div class="card">
-    <div class="card-title"><span>Tramas Bluetooth (HEX)</span><span onclick="clearLog()" style="cursor:pointer;color:var(--muted)">Limpiar</span></div>
-    <div id="logBox" class="log-box">Listo. Pulsa Conectar o Demo...</div>
-    <div class="hex-row">
-      <input type="text" id="customHex" placeholder="Ej: AA 01 01 BB">
-      <button class="btn-connect" onclick="sendCustomHex()">Enviar</button>
+    <div class="console-actions">
+      <div class="card-title">Monitor Hexadecimal / GATT</div>
+      <button class="btn-small" onclick="clearConsole()">Limpiar</button>
+    </div>
+    <div id="consoleBox" class="console-box">
+      <div class="log-info">Listo para escanear dispositivo BLE...</div>
+    </div>
+    <div class="manual-send">
+      <input type="text" id="hexInput" placeholder="Ej: 55 AA 03 20 01 00 DB">
+      <button onclick="sendManualHex()">Enviar</button>
     </div>
   </div>
 
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-  }
+  <script>
+    let bleDevice = null;
+    let bleServer = null;
+    let writeCharacteristic = null;
+    let notifyCharacteristics = [];
 
-  let bleDevice = null, bleChar = null, isDemo = false;
-  let state = { gear: 2, light: false, locked: false, startMode: 0, driveMode: 0 };
+    const state = {
+      light: false,
+      lock: false,
+      cruise: false
+    };
 
-  const KNOWN_SERVICES = [
-    '0000ffe0-0000-1000-8000-00805f9b34fb',
-    '0000fff0-0000-1000-8000-00805f9b34fb',
-    '0000ae00-0000-1000-8000-00805f9b34fb',
-    '0000ae30-0000-1000-8000-00805f9b34fb',
-    '0000fee7-0000-1000-8000-00805f9b34fb',
-    '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
-    '0000180a-0000-1000-8000-00805f9b34fb',
-    '0000180f-0000-1000-8000-00805f9b34fb'
-  ];
+    // Comandos estándar comunes en controladoras de scooter (ajustables según tramas recibidas)
+    const COMMANDS = {
+      ECO:   [0x55, 0xAA, 0x04, 0x20, 0x03, 0x70, 0x01, 0x67],
+      DRIVE: [0x55, 0xAA, 0x04, 0x20, 0x03, 0x70, 0x02, 0x66],
+      SPORT: [0x55, 0xAA, 0x04, 0x20, 0x03, 0x70, 0x03, 0x65],
+      LIGHT_ON:  [0x55, 0xAA, 0x04, 0x20, 0x03, 0x7D, 0x01, 0x5A],
+      LIGHT_OFF: [0x55, 0xAA, 0x04, 0x20, 0x03, 0x7D, 0x00, 0x5B],
+      LOCK_ON:   [0x55, 0xAA, 0x04, 0x20, 0x03, 0x70, 0x01, 0x67],
+      LOCK_OFF:  [0x55, 0xAA, 0x04, 0x20, 0x03, 0x71, 0x01, 0x66],
+      CRUISE_ON: [0x55, 0xAA, 0x04, 0x20, 0x03, 0x7C, 0x01, 0x5B],
+      CRUISE_OFF:[0x55, 0xAA, 0x04, 0x20, 0x03, 0x7C, 0x00, 0x5C]
+    };
 
-  function log(msg) {
-    const box = document.getElementById('logBox');
-    const time = new Date().toLocaleTimeString().slice(0,5);
-    box.innerHTML += `<div>[${time}] ${msg}</div>`;
-    box.scrollTop = box.scrollHeight;
-  }
-  function clearLog() { document.getElementById('logBox').innerHTML = ''; }
-
-  async function connectBLE() {
-    if (!navigator.bluetooth) {
-      alert('Tu navegador no soporta Web Bluetooth. Usa Google Chrome en Android.');
-      return;
+    function log(msg, type = 'log-info') {
+      const box = document.getElementById('consoleBox');
+      const line = document.createElement('div');
+      const time = new Date().toLocaleTimeString('es-ES', { hour12: false });
+      line.className = type;
+      line.textContent = `[${time}] ${msg}`;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
     }
-    try {
-      log('Buscando placa LENZOD...');
-      bleDevice = await navigator.bluetooth.requestDevice({
-        acceptAllDevices: true,
-        optionalServices: KNOWN_SERVICES
-      });
-      bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
-      const server = await bleDevice.gatt.connect();
-      const services = await server.getPrimaryServices();
 
-      log(`Servicios encontrados: ${services.length}`);
-      for (const srv of services) {
-        log(`SRV: ${srv.uuid}`);
-        const chars = await srv.getCharacteristics();
-        for (const c of chars) {
-          log(` -> CHAR: ${c.uuid} [N:${c.properties.notify} W:${c.properties.write || c.properties.writeWithoutResponse}]`);
-          if (c.properties.notify) {
-            await c.startNotifications();
-            c.addEventListener('characteristicvaluechanged', handleTelemetry);
+    function clearConsole() {
+      document.getElementById('consoleBox').innerHTML = '';
+    }
+
+    function bufferToHex(buffer) {
+      return Array.from(new Uint8Array(buffer))
+        .map(b => b.toString(16).padStart(2, '0').toUpperCase())
+        .join(' ');
+    }
+
+    async function toggleConnection() {
+      if (bleDevice && bleDevice.gatt.connected) {
+        disconnectBLE();
+      } else {
+        await connectBLE();
+      }
+    }
+
+    async function connectBLE() {
+      try {
+        if (!navigator.bluetooth) {
+          log('Error: Este navegador no soporta Web Bluetooth.', 'log-error');
+          return;
+        }
+
+        log('Abriendo selector de dispositivos...', 'log-info');
+
+        // Filtro amplio actualizado para evitar bloqueo de servicios GATT
+        bleDevice = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: [
+            '0000ffe0-0000-1000-8000-00805f9b34fb',
+            '0000fff0-0000-1000-8000-00805f9b34fb',
+            '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+            '0000180a-0000-1000-8000-00805f9b34fb',
+            '0000180f-0000-1000-8000-00805f9b34fb',
+            '0000fee7-0000-1000-8000-00805f9b34fb',
+            '0000ae00-0000-1000-8000-00805f9b34fb'
+          ]
+        });
+
+        bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
+        document.getElementById('deviceName').textContent = bleDevice.name || 'Scooter Conectado';
+        log(`Conectando a ${bleDevice.name || bleDevice.id}...`, 'log-info');
+
+        bleServer = await bleDevice.gatt.connect();
+        updateUIState(true);
+        log('Servidor GATT conectado. Descubriendo servicios...', 'log-success');
+
+        const services = await bleServer.getPrimaryServices();
+        log(`Servicios encontrados: ${services.length}`, 'log-success');
+
+        writeCharacteristic = null;
+        notifyCharacteristics = [];
+
+        for (const service of services) {
+          log(`Servicio: ${service.uuid}`, 'log-info');
+          try {
+            const characteristics = await service.getCharacteristics();
+            for (const char of characteristics) {
+              const props = [];
+              if (char.properties.read) props.push('READ');
+              if (char.properties.write) props.push('WRITE');
+              if (char.properties.writeWithoutResponse) props.push('WRITE_NO_RESP');
+              if (char.properties.notify) props.push('NOTIFY');
+
+              log(`  └─ Char: ${char.uuid.slice(0, 8)}... [${props.join(', ')}]`, 'log-info');
+
+              // Guardar característica de escritura principal
+              if ((char.properties.write || char.properties.writeWithoutResponse) && !writeCharacteristic) {
+                writeCharacteristic = char;
+                log(`  ★ Canal de escritura asignado: ${char.uuid.slice(0, 8)}`, 'log-success');
+              }
+
+              // Suscribirse a todas las notificaciones para capturar tramas
+              if (char.properties.notify) {
+                await char.startNotifications();
+                char.addEventListener('characteristicvaluechanged', handleNotification);
+                notifyCharacteristics.push(char);
+                log(`  ★ Escuchando notificaciones en: ${char.uuid.slice(0, 8)}`, 'log-success');
+              }
+            }
+          } catch (charErr) {
+            log(`  Aviso leyendo características: ${charErr.message}`, 'log-error');
           }
-          if (c.properties.write || c.properties.writeWithoutResponse) {
-            bleChar = c;
+        }
+
+        if (!writeCharacteristic) {
+          log('Aviso: No se detectó canal de escritura automático.', 'log-error');
+        }
+
+      } catch (error) {
+        log(`Error BLE: ${error.message}`, 'log-error');
+        updateUIState(false);
+      }
+    }
+
+    function disconnectBLE() {
+      if (bleDevice && bleDevice.gatt.connected) {
+        bleDevice.gatt.disconnect();
+      }
+    }
+
+    function onDisconnected() {
+      log('Dispositivo desconectado.', 'log-error');
+      updateUIState(false);
+      writeCharacteristic = null;
+      notifyCharacteristics = [];
+    }
+
+    function updateUIState(connected) {
+      const dot = document.getElementById('statusDot');
+      const btn = document.getElementById('btnConnect');
+      if (connected) {
+        dot.classList.add('connected');
+        btn.textContent = 'Desconectar';
+        btn.classList.add('disconnect');
+      } else {
+        dot.classList.remove('connected');
+        btn.textContent = 'Conectar';
+        btn.classList.remove('disconnect');
+        document.getElementById('deviceName').textContent = 'Scooter BLE';
+      }
+    }
+
+    function handleNotification(event) {
+      const value = event.target.value;
+      const hex = bufferToHex(value.buffer);
+      log(`RX: ${hex}`, 'log-rx');
+      parseTelemetry(new Uint8Array(value.buffer));
+    }
+
+    function parseTelemetry(bytes) {
+      // Decodificación básica para tramas tipo Ninebot/Xiaomi/XBot (55 AA o AA 55)
+      if (bytes.length >= 6 && bytes[0] === 0x55 && bytes[1] === 0xAA) {
+        // Ejemplo de mapeo de batería y velocidad según longitud de trama estándar
+        if (bytes[4] === 0x64 || bytes[3] === 0x25) {
+          if (bytes[6] !== undefined && bytes[6] <= 100) {
+            document.getElementById('valBattery').textContent = `${bytes[6]}%`;
           }
         }
       }
-
-      document.getElementById('statusDot').classList.add('connected');
-      document.getElementById('statusText').textContent = `Conectado: ${bleDevice.name || 'LENZOD'}`;
-      document.getElementById('connectBtn').textContent = 'En línea';
-      log('¡Escaneo completado!');
-    } catch (err) {
-      log('Error BLE: ' + err.message);
     }
-  }
 
-  function onDisconnected() {
-    document.getElementById('statusDot').classList.remove('connected');
-    document.getElementById('statusText').textContent = 'Desconectado';
-    document.getElementById('connectBtn').textContent = 'Conectar';
-    log('Monopatín desconectado.');
-  }
-
-  function handleTelemetry(event) {
-    const data = new Uint8Array(event.target.value.buffer);
-    const hex = Array.from(data).map(b => b.toString(16).padStart(2,'0').toUpperCase()).join(' ');
-    log('RX: ' + hex);
-    if (data.length >= 6 && data[0] === 0xAA) {
-      if (data[1] === 0x01) {
-        document.getElementById('speedVal').textContent = data[2];
-        document.getElementById('batVal').textContent = Math.min(100, data[3]) + '%';
-        document.getElementById('tempVal').textContent = data[4] + '.0°C';
+    async function writeBytes(byteArray) {
+      if (!writeCharacteristic) {
+        log('No hay conexión activa con canal de escritura.', 'log-error');
+        return;
       }
-    }
-  }
-
-  async function sendBytes(bytes) {
-    const hex = bytes.map(b => b.toString(16).padStart(2,'0').toUpperCase()).join(' ');
-    log('TX: ' + hex);
-    if (bleChar) {
       try {
-        await bleChar.writeValue(new Uint8Array(bytes));
-      } catch (e) {
-        log('Error enviando: ' + e.message);
+        const data = new Uint8Array(byteArray);
+        if (writeCharacteristic.properties.writeWithoutResponse) {
+          await writeCharacteristic.writeValueWithoutResponse(data);
+        } else {
+          await writeCharacteristic.writeValue(data);
+        }
+        log(`TX: ${bufferToHex(data.buffer)}`, 'log-tx');
+      } catch (err) {
+        log(`Error al enviar: ${err.message}`, 'log-error');
       }
     }
-  }
 
-  function setGear(g) {
-    state.gear = g;
-    [1,2,3].forEach(i => document.getElementById('gear'+i).classList.toggle('active', i === g));
-    sendBytes([0xAA, 0x02, g, 0xBB]);
-  }
+    function sendPreset(mode, btnElement) {
+      document.querySelectorAll('.controls-row:first-of-type .btn-control').forEach(b => b.classList.remove('active'));
+      btnElement.classList.add('active');
+      if (COMMANDS[mode]) {
+        writeBytes(COMMANDS[mode]);
+      }
+    }
 
-  function toggleLight() {
-    state.light = !state.light;
-    const btn = document.getElementById('lightBtn');
-    btn.classList.toggle('active-blue', state.light);
-    document.getElementById('lightState').textContent = state.light ? 'Encendido' : 'Apagado';
-    sendBytes([0xAA, 0x03, state.light ? 0x01 : 0x00, 0xBB]);
-  }
+    function toggleLight() {
+      state.light = !state.light;
+      document.getElementById('btnLight').classList.toggle('active', state.light);
+      writeBytes(state.light ? COMMANDS.LIGHT_ON : COMMANDS.LIGHT_OFF);
+    }
 
-  function toggleLock() {
-    state.locked = !state.locked;
-    const btn = document.getElementById('lockBtn');
-    btn.classList.toggle('active-danger', state.locked);
-    btn.querySelector('strong').textContent = state.locked ? '🔒 Bloqueado' : '🔓 Seguro';
-    document.getElementById('lockState').textContent = state.locked ? 'Motor bloqueado' : 'Desbloqueado';
-    sendBytes([0xAA, 0x04, state.locked ? 0x01 : 0x00, 0xBB]);
-  }
+    function toggleLock() {
+      state.lock = !state.lock;
+      document.getElementById('btnLock').classList.toggle('active', state.lock);
+      writeBytes(state.lock ? COMMANDS.LOCK_ON : COMMANDS.LOCK_OFF);
+    }
 
-  function setStartMode(m) {
-    state.startMode = m;
-    document.getElementById('startZero').classList.toggle('active-blue', m === 0);
-    document.getElementById('startKick').classList.toggle('active-blue', m === 1);
-    sendBytes([0xAA, 0x05, m, 0xBB]);
-  }
+    function toggleCruise() {
+      state.cruise = !state.cruise;
+      document.getElementById('btnCruise').classList.toggle('active', state.cruise);
+      writeBytes(state.cruise ? COMMANDS.CRUISE_ON : COMMANDS.CRUISE_OFF);
+    }
 
-  function setDriveMode(m) {
-    state.driveMode = m;
-    ['driveElec','driveAssist','driveManual'].forEach((id, idx) => {
-      document.getElementById(id).classList.toggle('active', idx === m);
-    });
-    sendBytes([0xAA, 0x06, m, 0xBB]);
-  }
-
-  async function forceSaveConfig() {
-    log('Iniciando secuencia de guardado en EEPROM...');
-    await sendBytes([0xAA, 0x05, 0x01, 0xBB]);
-    setTimeout(async () => {
-      await sendBytes([0xAA, 0x05, state.startMode, 0xBB]);
-      await sendBytes([0xAA, 0x06, state.driveMode, 0xBB]);
-      await sendBytes([0xAA, 0x02, state.gear, 0xBB]);
-      log('Parámetros confirmados. Apaga y enciende el monopatín 5 seg.');
-    }, 350);
-  }
-
-  function sendCustomHex() {
-    const raw = document.getElementById('customHex').value.trim();
-    if (!raw) return;
-    const bytes = raw.split(/\s+/).map(h => parseInt(h, 16)).filter(n => !isNaN(n));
-    if (bytes.length) sendBytes(bytes);
-  }
-
-  function toggleDemo() {
-    isDemo = !isDemo;
-    document.getElementById('demoBtn').classList.toggle('active', isDemo);
-    document.getElementById('simPanel').style.display = isDemo ? 'block' : 'none';
-    document.getElementById('statusDot').classList.toggle('connected', isDemo);
-    document.getElementById('statusText').textContent = isDemo ? 'Modo Simulación' : 'Desconectado (LENZOD)';
-    if (!isDemo) updateSim(0);
-  }
-
-  function updateSim(val) {
-    document.getElementById('simThrottleLabel').textContent = val + '%';
-    const maxSpeed = state.gear === 1 ? 15 : (state.gear === 2 ? 22 : 28);
-    const speed = state.locked ? 0 : Math.round((val / 100) * maxSpeed);
-    document.getElementById('speedVal').textContent = speed;
-  }
-</script>
+    function sendManualHex() {
+      const raw = document.getElementById('hexInput').value.trim();
+      if (!raw) return;
+      const bytes = raw.split(/[\s,]+/).map(h => parseInt(h, 16)).filter(n => !isNaN(n));
+      if (bytes.length > 0) {
+        writeBytes(bytes);
+      }
+    }
+  </script>
 </body>
 </html>
