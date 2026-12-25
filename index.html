@@ -60,7 +60,7 @@
     input[type="range"] { width: 100%; accent-color: var(--neon-green); margin-top: 8px; }
 
     /* Consola HEX */
-    .log-box { background: #05070a; border: 1px solid var(--border); border-radius: 10px; padding: 8px; height: 90px; overflow-y: auto; font-family: monospace; font-size: 0.72rem; color: var(--neon-green); }
+    .log-box { background: #05070a; border: 1px solid var(--border); border-radius: 10px; padding: 8px; height: 110px; overflow-y: auto; font-family: monospace; font-size: 0.72rem; color: var(--neon-green); word-break: break-all; }
     .hex-row { display: flex; gap: 6px; margin-top: 8px; }
     .hex-row input { flex: 1; background: #141822; border: 1px solid var(--border); color: #fff; padding: 8px; border-radius: 8px; font-family: monospace; font-size: 0.8rem; }
   </style>
@@ -141,7 +141,6 @@
   </div>
 
 <script>
-  // Registro Service Worker para modo 100% Offline
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
@@ -149,8 +148,16 @@
   let bleDevice = null, bleChar = null, isDemo = false;
   let state = { gear: 2, light: false, locked: false, startMode: 0, driveMode: 0 };
 
-  const SERVICE_UUID = '0000ffe0-0000-1000-8000-00805f9b34fb';
-  const CHAR_UUID    = '0000ffe1-0000-1000-8000-00805f9b34fb';
+  const KNOWN_SERVICES = [
+    '0000ffe0-0000-1000-8000-00805f9b34fb',
+    '0000fff0-0000-1000-8000-00805f9b34fb',
+    '0000ae00-0000-1000-8000-00805f9b34fb',
+    '0000ae30-0000-1000-8000-00805f9b34fb',
+    '0000fee7-0000-1000-8000-00805f9b34fb',
+    '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+    '0000180a-0000-1000-8000-00805f9b34fb',
+    '0000180f-0000-1000-8000-00805f9b34fb'
+  ];
 
   function log(msg) {
     const box = document.getElementById('logBox');
@@ -169,19 +176,32 @@
       log('Buscando placa LENZOD...');
       bleDevice = await navigator.bluetooth.requestDevice({
         acceptAllDevices: true,
-        optionalServices: [SERVICE_UUID]
+        optionalServices: KNOWN_SERVICES
       });
       bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
       const server = await bleDevice.gatt.connect();
-      const service = await server.getPrimaryService(SERVICE_UUID);
-      bleChar = await service.getCharacteristic(CHAR_UUID);
-      await bleChar.startNotifications();
-      bleChar.addEventListener('characteristicvaluechanged', handleTelemetry);
+      const services = await server.getPrimaryServices();
+
+      log(`Servicios encontrados: ${services.length}`);
+      for (const srv of services) {
+        log(`SRV: ${srv.uuid}`);
+        const chars = await srv.getCharacteristics();
+        for (const c of chars) {
+          log(` -> CHAR: ${c.uuid} [N:${c.properties.notify} W:${c.properties.write || c.properties.writeWithoutResponse}]`);
+          if (c.properties.notify) {
+            await c.startNotifications();
+            c.addEventListener('characteristicvaluechanged', handleTelemetry);
+          }
+          if (c.properties.write || c.properties.writeWithoutResponse) {
+            bleChar = c;
+          }
+        }
+      }
 
       document.getElementById('statusDot').classList.add('connected');
       document.getElementById('statusText').textContent = `Conectado: ${bleDevice.name || 'LENZOD'}`;
       document.getElementById('connectBtn').textContent = 'En línea';
-      log('¡Conexión BLE establecida!');
+      log('¡Escaneo completado!');
     } catch (err) {
       log('Error BLE: ' + err.message);
     }
@@ -198,7 +218,6 @@
     const data = new Uint8Array(event.target.value.buffer);
     const hex = Array.from(data).map(b => b.toString(16).padStart(2,'0').toUpperCase()).join(' ');
     log('RX: ' + hex);
-    // Decodificación estándar LENZOD (ajustable según trama real)
     if (data.length >= 6 && data[0] === 0xAA) {
       if (data[1] === 0x01) {
         document.getElementById('speedVal').textContent = data[2];
